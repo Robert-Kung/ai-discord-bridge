@@ -2,12 +2,22 @@
 config.load_config), so we import the modules once here and exercise the pure helpers
 + config loading directly."""
 import sys
+import tempfile
 from pathlib import Path
 
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from bridge import config  # noqa: E402
+
+
+
+def pytest_configure(config):
+    # macOS: the default TMPDIR (/var/folders/…/T) pushes tmp_path-based unix sockets past the
+    # 104-byte AF_UNIX limit, so give pytest a short base there unless one was asked for.
+    if sys.platform == "darwin" and not config.option.basetemp:
+        config.option.basetemp = tempfile.mkdtemp(prefix="adb-", dir="/tmp")
+
 
 # Minimal env that makes load_config() succeed.
 MINIMAL_ENV = {
