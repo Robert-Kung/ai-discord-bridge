@@ -122,7 +122,7 @@ def verify_env(tmp_path, monkeypatch):
     # resolved on purpose: run_verify() slugs Path(project).resolve(), and /home is a symlink on macOS
     project = str((tmp_path / "proj").resolve())
     # workdir must live under STATE_DIR/worktrees (the executor validator pins it there)
-    workdir = config.STATE_DIR / "worktrees" / "home-user-proj" / "j1"
+    workdir = config.STATE_DIR / "worktrees" / "proj" / "j1"
     workdir.mkdir(parents=True)
     return project, str(workdir)
 
@@ -183,8 +183,10 @@ def test_verify_slug_uses_resolved_project(verify_env):
     'not configured' from a slug mismatch with the whitelist)."""
     project, workdir = verify_env
     _write_verify(project, "true")  # keyed by the canonical slug
-    configured, passed, _ = asyncio.run(
-        runner.run_verify(project + "/./", workdir))  # non-canonical
+    Path(project).mkdir()
+    link = Path(project).with_name("link")
+    link.symlink_to(project)  # only resolve() maps this back to the canonical slug
+    configured, passed, _ = asyncio.run(runner.run_verify(str(link), workdir))
     assert configured is True and passed is True
 
 
